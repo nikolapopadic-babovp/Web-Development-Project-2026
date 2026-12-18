@@ -10,7 +10,12 @@
     'mostar': [43.3438, 17.8078],
     'banja-luka': [44.7722, 17.1910]
   };
-  const apiUrl = new URL('../backend/api/external/sports-halls', document.baseURI);
+  // Resolve from this script's physical location, not the page URL. This is safe
+  // when COURTSIDE is installed inside nested folders or the SPA uses hash routes.
+  const scriptLocation = document.currentScript?.src;
+  const apiUrl = scriptLocation
+    ? new URL('../../backend/api/external/sports-halls', scriptLocation)
+    : new URL('../backend/api/external/sports-halls', document.baseURI);
   let isBound = false;
 
   function addText(parent, tag, className, content) {
@@ -91,7 +96,16 @@
 
     try {
       const response = await fetch(url, { headers: { Accept: 'application/json' } });
-      const payload = await response.json();
+      const contentType = response.headers?.get?.('content-type') || '';
+      if (contentType && !contentType.toLowerCase().includes('application/json')) {
+        throw new Error(`Search API returned HTTP ${response.status} with ${contentType} instead of JSON. Request: ${url.pathname}`);
+      }
+      let payload;
+      try {
+        payload = await response.json();
+      } catch (parseError) {
+        throw new Error(`Search API returned invalid JSON (HTTP ${response.status}). Request: ${url.pathname}`);
+      }
       if (!response.ok) {
         throw new Error(payload?.message || 'Sports venue discovery is temporarily unavailable.');
       }
