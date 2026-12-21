@@ -1,0 +1,13 @@
+Options -Indexes
+RewriteEngine On
+# Forward the Authorization header through the internal PHP rewrite.
+RewriteCond %{HTTP:Authorization} .
+RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+# Keep internal PHP, credentials, runtime files and Composer vendor inaccessible directly.
+RewriteRule ^(config|dao|services|routes|middleware|logs|tests|vendor)(/|$) - [F,L,NC]
+RewriteRule ^(composer\.(json|lock|phar)|\.htaccess)$ - [F,L,NC]
+# All API paths use one FlightPHP front controller.
+# Avoid rewriting the front controller to itself.
+RewriteRule ^index\.php$ - [L]
+# Send unmatched API paths to Flight and preserve query filters.
+RewriteRule ^ index.php [QSA,L]

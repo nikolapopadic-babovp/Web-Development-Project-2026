@@ -1,0 +1,7 @@
+# Disable directory listings. The rules below also deny direct access to internal files.
+Options -Indexes
+RewriteEngine On
+# Only frontend and backend APIs are intended to be served.
+RewriteRule ^(database|docs)(/|$) - [F,L,NC]
+RewriteRule (^|/)\.(git|github|agents|vscode)(/|$) - [F,L,NC]
+RewriteRule (^|/)(\.env(\..*)?|\.gitignore|AGENTS\.md|README\.md)$ - [F,L,NC]

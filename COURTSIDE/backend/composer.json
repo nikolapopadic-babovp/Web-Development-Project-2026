@@ -1,0 +1,16 @@
+{
+  "name": "courtside/backend",
+  "description": "COURTSIDE REST backend with FlightPHP and PDO",
+  "type": "project",
+  "require": {
+    "php": "^8.1",
+    "ext-json": "*",
+    "ext-pdo": "*",
+    "ext-pdo_mysql": "*",
+    "flightphp/core": "^3.19",
+    "firebase/php-jwt": "^7.3.1"
+  },
+  "autoload": {
+    "classmap": ["dao/", "services/", "routes/", "middleware/"]
+  }
+}
