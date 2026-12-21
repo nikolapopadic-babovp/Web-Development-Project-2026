@@ -2,6 +2,7 @@
 /** Reusable input validation. No SQL or HTTP framework dependencies here. */
 final class Validation
 {
+    // Reject unknown fields, empty payloads and absent required values before processing.
     public static function fields(array $data, array $allowed, array $required = []): void
     {
         if ($data === []) {
@@ -20,6 +21,13 @@ final class Validation
         }
     }
 
+    // Count Unicode characters for human-readable fields. Password limits use bytes separately.
+    public static function length(string $value): int
+    {
+        return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : preg_match_all('/./us', $value);
+    }
+
+    // Normalize optional blank text to null and enforce the field's character limit.
     public static function text(mixed $value, string $name, int $max = 255, bool $nullable = false): ?string
     {
         if ($value === null && $nullable) {
@@ -35,13 +43,14 @@ final class Validation
         if ($nullable && $value === '') {
             return null;
         }
-        $length = function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
+        $length = self::length($value);
         if ($length > $max) {
             throw new ServiceException("$name must contain at most $max characters.");
         }
         return $value;
     }
 
+    // Normalize case before checking address syntax and comparing account identities.
     public static function email(mixed $value): string
     {
         $email = self::text($value, 'email', 150);
@@ -52,14 +61,16 @@ final class Validation
         return $email;
     }
 
+    // Enforce the bcrypt input bound in bytes so distinct long passwords cannot share a truncated prefix.
     public static function password(mixed $value): string
     {
-        if (!is_string($value) || strlen($value) < 8 || strlen($value) > 72) {
+        if (!is_string($value) || trim($value) === '' || str_contains($value, "\0") || strlen($value) < 8 || strlen($value) > 72) {
             throw new ServiceException('Password must contain 8 to 72 bytes.');
         }
         return $value;
     }
 
+    // Accept integer query strings or JSON integers. Reject booleans, fractions and out-of-range values.
     public static function integer(mixed $value, string $name, int $min = 1, int $max = PHP_INT_MAX): int
     {
         if (is_bool($value) || (!is_int($value) && !is_string($value)) ||
@@ -73,11 +84,13 @@ final class Validation
         return $number;
     }
 
+    // Require a positive identifier before asking the DAO for a record.
     public static function id(mixed $value, string $name = 'id'): int
     {
         return self::integer($value, $name, 1);
     }
 
+    // Map the documented true/false and 1/0 representations to database flags.
     public static function boolean(mixed $value, string $name): int
     {
         if ($value === true || $value === 1 || $value === '1') return 1;
@@ -85,6 +98,7 @@ final class Validation
         throw new ServiceException("$name must be a boolean (true/false or 1/0).");
     }
 
+    // Reject nonfinite and out-of-range values before sending coordinates to a provider or the database.
     public static function number(mixed $value, string $name, float $min, float $max): float
     {
         if (is_bool($value) || (!is_int($value) && !is_float($value) && !is_string($value)) || !is_numeric($value)) {
@@ -97,6 +111,7 @@ final class Validation
         return $number;
     }
 
+    // Strict comparison prevents an unexpected type from matching an allowed role or status.
     public static function oneOf(mixed $value, string $name, array $options): string
     {
         if (!is_string($value) || !in_array($value, $options, true)) {
@@ -105,7 +120,7 @@ final class Validation
         return $value;
     }
 
-    /** Store MySQL DATETIME in UTC. Plain SQL datetime input is interpreted as UTC. */
+    // Require an explicit offset for ISO input. Plain SQL timestamps are already UTC.
     public static function utcDate(mixed $value, string $name = 'starts_at'): string
     {
         if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}:\d{2}|T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2}))$/', $value)) {
@@ -124,9 +139,16 @@ final class Validation
         if ($parseErrors !== false && ($parseErrors['warning_count'] > 0 || $parseErrors['error_count'] > 0)) {
             throw new ServiceException("$name is not a valid datetime.");
         }
-        return $date->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+        $utc = $date->setTimezone(new DateTimeZone('UTC'));
+        // MySQL DATETIME supports years 1000–9999. Offset conversion may cross a boundary.
+        $year = (int) $utc->format('Y');
+        if ($year < 1000 || $year > 9999) {
+            throw new ServiceException("$name is outside the supported datetime range.");
+        }
+        return $utc->format('Y-m-d H:i:s');
     }
 
+    // Bound each page size and offset to keep collection requests predictable.
     public static function pagination(array $query): array
     {
         return [

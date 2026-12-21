@@ -5,6 +5,7 @@ require_once __DIR__ . '/../services/Validation.php';
 require_once __DIR__ . '/../services/ExternalApiLog.php';
 require_once __DIR__ . '/../services/PhotonService.php';
 $requests = [];
+// Capture the outbound query and substitute controlled provider data for a real HTTP call.
 $transport = static function (string $url) use (&$requests): array {
     $params = [];
     parse_str((string) parse_url($url, PHP_URL_QUERY), $params);

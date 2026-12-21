@@ -19,6 +19,24 @@ abstract class BaseDao
     /** columns returned by SELECT (a child can hide e.g. password_hash) */
     protected string $selectColumns;
 
+    // A nested operation joins its caller's transaction. Only the owner may commit or roll back.
+    public function transaction(callable $work): mixed
+    {
+        if ($this->pdo->inTransaction()) return $work();
+        $this->pdo->beginTransaction();
+        try {
+            $result = $work();
+            // Publish the changes only after the entire callback completes.
+            $this->pdo->commit();
+            return $result;
+        } catch (Throwable $error) {
+            // Undo partial writes and rethrow the original exception for HTTP error mapping.
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            throw $error;
+        }
+    }
+
+    // Each child supplies fixed table metadata, a write whitelist and a safe SELECT projection.
     public function __construct(string $table, string $primaryKey, array $columns, string $selectColumns = '*', ?PDO $pdo = null)
     {
         $this->table         = $table;
@@ -28,18 +46,19 @@ abstract class BaseDao
         $this->pdo           = $pdo ?? Database::connect();
     }
 
-    /** Read all rows (paged). */
+    // Return one ordered page. Stable ordering keeps successive offsets predictable on an unchanged dataset.
     public function getAll(int $limit = 100, int $offset = 0): array
     {
         $sql  = "SELECT {$this->selectColumns} FROM `{$this->table}` ORDER BY `{$this->primaryKey}` LIMIT :limit OFFSET :offset";
         $stmt = $this->pdo->prepare($sql);
+        // Bind page sizes as integers because SQL LIMIT takes a number.
         $stmt->bindValue(':limit', max(1, $limit), PDO::PARAM_INT);
         $stmt->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
         $stmt->execute();
         return $stmt->fetchAll();
     }
 
-    /** Read one row by primary key, or null if it does not exist. */
+    // Read one primary key. A missing DAO row becomes an HTTP 404 at the service boundary.
     public function getById(int $id): ?array
     {
         $sql  = "SELECT {$this->selectColumns} FROM `{$this->table}` WHERE `{$this->primaryKey}` = :id";
@@ -49,7 +68,7 @@ abstract class BaseDao
         return $row === false ? null : $row;
     }
 
-    /** Create a row. Returns the new primary key. */
+    // Bind each value separately and return the generated key so the service can reload defaults.
     public function insert(array $data): int
     {
         $data = $this->onlyAllowedColumns($data);
@@ -66,7 +85,7 @@ abstract class BaseDao
         return (int) $this->pdo->lastInsertId();
     }
 
-    /** Update a row by primary key. Returns the number of matched rows (0 = id not found). */
+    // Apply only submitted writable fields. The primary key identifies the row and cannot be rewritten.
     public function update(int $id, array $data): int
     {
         $data = $this->onlyAllowedColumns($data);
@@ -74,6 +93,7 @@ abstract class BaseDao
             throw new InvalidArgumentException('No valid columns to update.');
         }
 
+        // Build the SET list from approved fields. The separate primary key chooses the target row.
         $assignments = [];
         foreach (array_keys($data) as $name) {
             $assignments[] = "`$name` = :$name";
@@ -86,7 +106,7 @@ abstract class BaseDao
         return $stmt->rowCount();
     }
 
-    /** Delete a row by primary key. Returns the number of deleted rows (0 = id not found). */
+    // Delete by primary key. Database foreign keys decide which related rows cascade or block deletion.
     public function delete(int $id): int
     {
         $stmt = $this->pdo->prepare("DELETE FROM `{$this->table}` WHERE `{$this->primaryKey}` = :id");
@@ -94,7 +114,7 @@ abstract class BaseDao
         return $stmt->rowCount();
     }
 
-    /** Helper for child classes: run a prepared SELECT and return all rows. */
+    // Fetch a list for a fixed SQL statement with separately bound values.
     protected function query(string $sql, array $params = []): array
     {
         $stmt = $this->pdo->prepare($sql);
@@ -102,7 +122,7 @@ abstract class BaseDao
         return $stmt->fetchAll();
     }
 
-    /** Helper for child classes: run a prepared SELECT and return one row or null. */
+    // Return null for no match so callers can distinguish absence from a database failure.
     protected function queryOne(string $sql, array $params = []): ?array
     {
         $stmt = $this->pdo->prepare($sql);
@@ -111,7 +131,7 @@ abstract class BaseDao
         return $row === false ? null : $row;
     }
 
-    /** Keep only whitelisted columns (protects the generated SQL). */
+    // Only trusted column names may become SQL identifiers. Placeholders protect values only.
     private function onlyAllowedColumns(array $data): array
     {
         return array_intersect_key($data, array_flip($this->columns));

@@ -40,4 +40,11 @@ All foreign keys use `ON UPDATE CASCADE`.
 - `courts (source, external_id)` is unique so a court imported from MapLark later cannot be inserted twice.
 
 ## DAO layer
-`backend/dao/` contains `Database` (PDO connection from `config/config.php`), `BaseDao` (reusable `getAll`, `getById`, `insert`, `update`, `delete`) and one DAO per table: `UserDao`, `CourtDao`, `RunDao`, `RunMemberDao`, `SavedCourtDao`, `ReviewDao`. All SQL uses PDO prepared statements; services (Milestone 3) will be the only layer calling the DAOs.
+`backend/dao/` contains `Database` (PDO connection from `config/config.php`), `BaseDao` (reusable `getAll`, `getById`, `insert`, `update`, `delete`) and one DAO per table: `UserDao`, `CourtDao`, `RunDao`, `RunMemberDao`, `SavedCourtDao`, `ReviewDao`. All SQL uses PDO prepared statements; only services call the DAOs in the application.
+
+
+## Milestone 4 consistency
+
+No migration is required. The API enforces capacity 2–40. Run queries also return joined_count, an aggregate over joined memberships. RunService returns full whenever an active game's count reaches capacity. Changing the capacity or removing a player therefore takes effect on the next read, including after a cascade. Waitlisted and cancelled memberships do not occupy places.
+
+The membership service locks the run row in a transaction before checking the current membership total. Run capacity edits take the same lock. Unrelated games have distinct parent rows. The account service locks administrator IDs before a demotion or deletion. DAO methods perform the SQL and services decide whether an operation is permitted.

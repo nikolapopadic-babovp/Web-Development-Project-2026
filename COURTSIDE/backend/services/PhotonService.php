@@ -10,11 +10,13 @@ final class PhotonService
     private const ENDPOINT = 'https://photon.komoot.io/api/';
     private $transport;
 
+    // Inject test doubles for deterministic provider tests or use the normal HTTP implementation.
     public function __construct(?callable $transport = null)
     {
         $this->transport = $transport;
     }
 
+    // Request possible indoor facilities and basketball venues under the halls response contract.
     public function findSportsHalls(
         float $lat, float $lon, int $radius = 5000, int $limit = 20,
         ?string $name = null, ?string $area = null
@@ -22,11 +24,13 @@ final class PhotonService
         return $this->search('halls', $lat, $lon, $radius, $limit, $name, $area);
     }
 
+    // Request the narrower basketball court result set for the courts endpoint.
     public function findCourts(float $lat, float $lon, int $radius = 3000, int $limit = 20): array
     {
         return $this->search('courts', $lat, $lon, $radius, $limit, null, null);
     }
 
+    // Resolve the area, filter candidates by sport and distance, then rank and deduplicate them.
     private function search(
         string $kind, float $lat, float $lon, int $radius, int $limit,
         ?string $name, ?string $area
@@ -58,6 +62,7 @@ final class PhotonService
         ];
         if ($name !== null) $params['q'] = $name;
         // Never send an unsupported lang=bs parameter.
+        // The provider returns candidates. The following local checks decide which are eligible.
         $features = $this->fetchFeatures($params, 'basketball ' . $kind);
         $items = [];
         $seenIds = [];
@@ -111,7 +116,7 @@ final class PhotonService
                 '_distance' => $distance,
             ];
         }
-        // Explicitly mapped basketball first, nearby multisport halls next.
+        // Rank stronger evidence first and use distance to break ties.
         usort($items, static function (array $a, array $b): int {
             $aRank = $a['basketball_evidence'] === 'confirmed' ? 0 : 1;
             $bRank = $b['basketball_evidence'] === 'confirmed' ? 0 : 1;
@@ -129,7 +134,7 @@ final class PhotonService
         ];
     }
 
-    /** Convert a neighbourhood like Grbavica into a location before sports-venue discovery. */
+    // Geocode the neighbourhood first so a nearby venue need not contain its name.
     private function resolveNeighbourhood(string $area, float $cityLat, float $cityLon): array
     {
         // Geography of search is restricted to 20 km around the selected city.
@@ -173,7 +178,7 @@ final class PhotonService
         return $best;
     }
 
-    /** Return confirmed basketball or potential indoor multi-sport venue; otherwise null. */
+    // Distinguish explicit basketball tags from plausible multisport facilities and exclude unrelated results.
     public static function basketballEvidence(string $key, string $value, ?string $sport): ?string
     {
         $sport = strtolower(trim($sport ?? ''));
@@ -190,17 +195,19 @@ final class PhotonService
         return null;
     }
 
+    // Validate optional geographic search terms before building the provider query.
     private static function checkedText(?string $value, string $field): ?string
     {
         if ($value === null) return null;
         $text = trim($value);
-        $length = function_exists('mb_strlen') ? mb_strlen($text, 'UTF-8') : strlen($text);
+        $length = Validation::length($text);
         if ($length < 1 || $length > 80 || preg_match('/[\x00-\x1F\x7F]/u', $text)) {
             throw new ServiceException($field . ' must contain 1–80 printable characters.', 400);
         }
         return $text;
     }
 
+    // Encode query parameters and require a valid feature collection before processing results.
     private function fetchFeatures(array $params, string $kind): array
     {
         $url = self::ENDPOINT . '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
@@ -229,6 +236,7 @@ final class PhotonService
         return $decoded['features'];
     }
 
+    // Limit candidate retrieval to a geographic rectangle. Distance is checked separately.
     private static function boundingBox(float $lat, float $lon, int $radius): string
     {
         $latDelta = $radius / 111320.0;
@@ -238,6 +246,7 @@ final class PhotonService
             min(180.0, $lon + $lonDelta), min(90.0, $lat + $latDelta));
     }
 
+    // Estimate distance on a spherical Earth with the haversine formula, using metres for radius comparisons.
     private static function distanceMeters(float $aLat, float $aLon, float $bLat, float $bLon): float
     {
         $rLat1 = deg2rad($aLat); $rLat2 = deg2rad($bLat);
@@ -246,6 +255,7 @@ final class PhotonService
         return 6371000.0 * 2.0 * atan2(sqrt($s), sqrt(max(0.0, 1.0 - $s)));
     }
 
+    // Normalize optional provider labels before exposing them in the response.
     private static function safeText(mixed $value): ?string
     {
         if (!is_string($value) || trim($value) === '') return null;
@@ -253,11 +263,13 @@ final class PhotonService
         return function_exists('mb_substr') ? mb_substr($value, 0, 180, 'UTF-8') : substr($value, 0, 180);
     }
 
+    // Return HTTP status and response body separately so transport errors and provider errors can be handled.
     private function request(string $url): array
     {
         if (!function_exists('curl_init')) throw new RuntimeException('PHP cURL is not available');
         $ch = curl_init($url);
         if ($ch === false) throw new RuntimeException('Failed to initialize cURL');
+        // Bound the network wait and keep transport settings in the provider adapter.
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => false,

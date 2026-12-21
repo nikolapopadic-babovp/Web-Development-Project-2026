@@ -9,21 +9,25 @@ final class OverpassService
     /** @var callable|null Optional injectable HTTP transport for deterministic tests. */
     private $transport;
 
+    // Inject test doubles for deterministic provider tests or use the normal HTTP implementation.
     public function __construct(?callable $transport = null)
     {
         $this->transport = $transport;
     }
 
+    // Request the narrower basketball court result set for the courts endpoint.
     public function findCourts(float $lat, float $lon, int $radius = 3000, int $limit = 20): array
     {
         return $this->search($lat, $lon, $radius, $limit, false);
     }
 
+    // Request possible indoor facilities and basketball venues under the halls response contract.
     public function findSportsHalls(float $lat, float $lon, int $radius = 5000, int $limit = 20): array
     {
         return $this->search($lat, $lon, $radius, $limit, true);
     }
 
+    // Construct a bounded Overpass query from fixed selectors and validated numeric values.
     private function search(float $lat, float $lon, int $radius, int $limit, bool $halls): array
     {
         $lat = Validation::number($lat, 'lat', -90.0, 90.0);
@@ -49,7 +53,9 @@ final class OverpassService
         if ($httpCode !== 200) {
             ExternalApiLog::failure('Overpass HTTP ' . (int) $httpCode);
             throw new ServiceException(
+                // Keep upstream HTTP status separate from the application's public error response.
                 $httpCode === 429 ? 'The map service is busy. Try again shortly.' : 'The map service is temporarily unavailable.',
+                // Keep upstream HTTP status separate from the application's public error response.
                 $httpCode === 429 ? 503 : 502
             );
         }
@@ -106,6 +112,7 @@ final class OverpassService
         ];
     }
 
+    // Normalize optional provider labels before exposing them in the response.
     private static function safeText(mixed $text): ?string
     {
         if (!is_string($text) || trim($text) === '') return null;
@@ -113,6 +120,7 @@ final class OverpassService
         return function_exists('mb_substr') ? mb_substr($text, 0, 180, 'UTF-8') : substr($text, 0, 180);
     }
 
+    // Return HTTP status and response body separately so transport errors and provider errors can be handled.
     /** @return array{0:int,1:string} */
     private function request(string $url, string $query): array
     {
@@ -121,6 +129,7 @@ final class OverpassService
         if (function_exists('curl_init')) {
             $curl = curl_init($url);
             if ($curl === false) throw new RuntimeException('Overpass cURL init failed');
+            // Bound the network wait and keep transport settings in the provider adapter.
             curl_setopt_array($curl, [
                 CURLOPT_POST => true,
                 CURLOPT_POSTFIELDS => $postBody,

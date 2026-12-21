@@ -1,6 +1,7 @@
 <?php
 /** CLI-only external HTTPS diagnostic; does not include or access config.php or API keys. */
 declare(strict_types=1);
+// Restrict this diagnostic to the command line to avoid web-triggered test runs.
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     exit('CLI only.');
@@ -20,6 +21,7 @@ if (function_exists('curl_init')) {
     foreach ($checks as $check) {
         $curl = curl_init($check['url']);
         if ($curl === false) { echo $check['label'] . ": curl_init failed\n"; $failed = true; continue; }
+        // Limit the diagnostic request duration and verify the server certificate.
         curl_setopt_array($curl, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 5,

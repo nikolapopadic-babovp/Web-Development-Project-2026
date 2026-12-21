@@ -1,13 +1,15 @@
-# AGENTS.md
+# COURTSIDE repository instructions
 
 ## Project
+
+Milestone 4 covers live CRUD, authentication, authorization and logging. Paths below are relative to COURTSIDE/, the application folder inside the repository.
 COURTSIDE is a responsive single-page web application for discovering basketball courts, saving favourites, and organising or joining pickup games. It is designed for local basketball players and a platform administrator.
 
 **Roles:** player, admin. **Entities (implemented in this milestone):** users, courts, runs, run_members, saved_courts, reviews (six entities). Schema: `database/courtside.sql`, described in `docs/DATABASE.md`.
 
 ## Technology stack
 - Frontend: HTML templates, CSS, JavaScript, jQuery, Bootstrap 5; single-page application (SPA).
-- Backend: PHP 8.1+ with FlightPHP REST API (services/routes/OpenAPI in Milestone 3), PDO, MySQL / MariaDB.
+- Backend: PHP 8.1+ with FlightPHP REST API (services, routes, OpenAPI, firebase/php-jwt and Flight middleware), PDO, MySQL / MariaDB.
 - Local environment: XAMPP / Apache and MySQL.
 - External API: MapLark OSM Features v3 API for live sports venue discovery (sports halls, sports centres and arenas) via backend. API credentials must remain server-side; do not call a secret-bearing API directly from the static frontend.
 
@@ -25,7 +27,7 @@ COURTSIDE is a responsive single-page web application for discovering basketball
 - Each view is a separate HTML fragment in `frontend/views/`; `frontend/index.html` is the SPA shell.
 - Navigation must change views without a full page reload (hash routing).
 - Use Bootstrap 5 classes and shared CSS; avoid inline styles and duplicated layout markup.
-- Keep all Milestone 1 data explicitly labelled as demo/sample data. Do not imply that a sample court is live-verified.
+- Load real entity data through frontend/js/api.js. Label seeded courts as samples. Do not imply that a sample court is live-verified.
 - Use accessible labels, semantic elements, keyboard-operable controls and responsive layouts.
 - Do not add libraries or frameworks without asking first.
 
@@ -34,7 +36,10 @@ COURTSIDE is a responsive single-page web application for discovering basketball
 - Only services call DAO classes. Routes never call DAO classes directly.
 - All SQL uses PDO prepared statements.
 - Routes return JSON with appropriate HTTP status codes and a consistent shape: `{ "data": ..., "message": "..." }`.
-- Add reusable JWT authentication, role authorization, request logging and error-handling middleware in Milestone 4. External API info/error logs exist from Milestone 3.
+- Preserve Flight middleware for JWT, current roles, ownership, logging and safe JSON errors. Public registration creates only players. Users and court writes are admin-only.
+- Limit player membership and favourite reads to their own rows. Expose joined_count on games without sending other players’ memberships.
+- Lock the parent run before counting places and writing a membership or changing capacity. Derive full from joined_count. Check the effective date on reopening.
+- Serialize admin removals and demotions. Keep at least one administrator. Never log credentials or Authorization headers.
 - Never expose stack traces, SQL statements, filesystem paths or secrets in API responses.
 - Every DAO extends `BaseDao`; each DAO declares its table, primary key and writable-column whitelist.
 - DAOs contain only data access (SQL). No validation, business rules, HTTP code or password hashing in DAOs.
@@ -59,3 +64,6 @@ COURTSIDE is a responsive single-page web application for discovering basketball
 - Do not test anything yourselves unless I state that.
 - Do not change `database/courtside.sql` tables, columns or constraints without asking first.
 - Timestamps in the database are UTC.
+
+- Keep browser implementation under frontend/js/ and Node regression tests under frontend/tests/; never replace a browser script with a test.
+- Preserve the root and application .htaccess guards for private project paths and the backend rewrite rules. Only test against a disposable database when authorized.

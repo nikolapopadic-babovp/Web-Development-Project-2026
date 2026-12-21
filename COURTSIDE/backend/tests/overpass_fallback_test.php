@@ -8,6 +8,7 @@ require_once __DIR__ . '/../services/SportsDiscoveryService.php';
 
 $passed = 0;
 $failed = 0;
+// Record each individual assertion so a failure can be traced to the named case.
 function check(bool $condition, string $label): void {
     global $passed, $failed;
     if ($condition) { $passed++; echo "PASS $label\n"; }

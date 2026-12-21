@@ -9,23 +9,26 @@ final class MapLarkService
     /** @var callable|null Injectable transport, for isolated tests. */
     private $transport;
 
+    // Inject test doubles for deterministic provider tests or use the normal HTTP implementation.
     public function __construct(?string $apiKey = null, ?callable $transport = null)
     {
         $this->providedKey = $apiKey;
         $this->transport = $transport;
     }
 
+    // Request the narrower basketball court result set for the courts endpoint.
     public function findCourts(float $latitude, float $longitude, int $radius = 3000, int $limit = 20): array
     {
         return $this->discover($latitude, $longitude, $radius, $limit, false);
     }
 
-    /** Sports halls, sports centres and arenas (OSM mapping may also include stadiums). */
+    // Request possible indoor facilities and basketball venues under the halls response contract.
     public function findSportsHalls(float $latitude, float $longitude, int $radius = 5000, int $limit = 20): array
     {
         return $this->discover($latitude, $longitude, $radius, $limit, true);
     }
 
+    // Build the provider request from bounded inputs and normalize GeoJSON into the application response.
     private function discover(float $latitude, float $longitude, int $radius, int $limit, bool $halls): array
     {
         $latitude = Validation::number($latitude, 'lat', -90.0, 90.0);
@@ -118,6 +121,7 @@ final class MapLarkService
         ];
     }
 
+    // Read the credential on the server. A missing placeholder triggers the fallback policy.
     private function key(): string
     {
         if ($this->providedKey !== null) return trim($this->providedKey);
@@ -130,12 +134,14 @@ final class MapLarkService
         return $key === 'maplark-api-key' ? '' : $key;
     }
 
+    // Send the provider credential to the fixed HTTPS endpoint and bound the wait time.
     /** @return array{0:int,1:string} */
     private function get(string $url, string $key): array
     {
         if (function_exists('curl_init')) {
             $curl = curl_init($url);
             if ($curl === false) throw new RuntimeException('cURL initialization failed');
+            // Bound the network wait and keep transport settings in the provider adapter.
             curl_setopt_array($curl, [
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $key, 'Accept: application/geo+json'],
@@ -173,6 +179,7 @@ final class MapLarkService
         return [$status, (string) $body];
     }
 
+    // For complex geometry, average valid coordinate pairs to obtain an approximate map marker.
     private static function center(mixed $geometry): ?array
     {
         if (!is_array($geometry) || !is_string($geometry['type'] ?? null)) return null;
@@ -188,6 +195,7 @@ final class MapLarkService
         return [round($lon, 6), round($lat, 6)]; // approximate center, not a verified entrance
     }
 
+    // Walk nested GeoJSON arrays with a cap on the number of collected points.
     private static function collectPairs(mixed $item, array &$pairs): void
     {
         if (count($pairs) >= 20000 || !is_array($item)) return;
@@ -196,6 +204,7 @@ final class MapLarkService
         foreach ($item as $child) self::collectPairs($child, $pairs);
     }
 
+    // GeoJSON lists longitude first. Validate each axis before mapping it to named fields.
     private static function validPair(mixed $value): ?array
     {
         if (!is_array($value) || count($value) < 2 || !is_numeric($value[0] ?? null) || !is_numeric($value[1] ?? null)) return null;
@@ -204,16 +213,19 @@ final class MapLarkService
         return [round($lon, 6), round($lat, 6)];
     }
 
+    // Discard blank or nontext provider properties so the UI can use its fallback label.
     private static function label(mixed $value): ?string
     {
         return is_string($value) && trim($value) !== '' ? self::limitLabel(trim($value), 180) : null;
     }
 
+    // Limit provider text size using the available string extension.
     private static function limitLabel(string $text, int $limit): string
     {
         return function_exists('mb_substr') ? mb_substr($text, 0, $limit, 'UTF-8') : substr($text, 0, $limit);
     }
 
+    // Construct a trusted OSM URL only for known object types and positive numeric IDs.
     private static function osmLink(array $feature, array $properties): ?string
     {
         $type = $properties['osm_type'] ?? null;

@@ -3,6 +3,7 @@ require_once __DIR__ . '/BaseDao.php';
 
 class SavedCourtDao extends BaseDao
 {
+    // Declare the table, key and fields that SavedCourtDao permits the shared CRUD methods to write.
     public function __construct(?PDO $pdo = null)
     {
         parent::__construct(
@@ -14,7 +15,20 @@ class SavedCourtDao extends BaseDao
         );
     }
 
-    /** A user's saved courts with the court details. */
+    // Restrict the SQL result to the authenticated player before pagination.
+    public function pageForUser(int $id, int $limit, int $offset): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT * FROM saved_courts WHERE user_id = :id ORDER BY saved_court_id LIMIT :size OFFSET :skip'
+        );
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->bindValue(':size', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':skip', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    // Select one user's related rows and join display data in a single query.
     public function getByUser(int $userId): array
     {
         return $this->query(
@@ -27,6 +41,7 @@ class SavedCourtDao extends BaseDao
         );
     }
 
+    // Match the two foreign keys of a unique relationship, independent of its surrogate ID.
     public function find(int $userId, int $courtId): ?array
     {
         return $this->queryOne(
@@ -35,7 +50,7 @@ class SavedCourtDao extends BaseDao
         );
     }
 
-    /** Un-save a court. Returns the number of deleted rows. */
+    // Unsave one favourite while keeping the court available to everyone.
     public function deleteByUserAndCourt(int $userId, int $courtId): int
     {
         $stmt = $this->pdo->prepare('DELETE FROM saved_courts WHERE user_id = :user_id AND court_id = :court_id');

@@ -6,6 +6,7 @@ require_once __DIR__ . '/../services/ExternalApiLog.php';
 require_once __DIR__ . '/../services/PhotonService.php';
 require_once __DIR__ . '/../services/SportsDiscoveryService.php';
 $passed=0; $failed=0;
+// Record each individual assertion so a failure can be traced to the named case.
 function ck($ok,$name) {global $passed,$failed; if($ok){$passed++;echo "PASS: $name\n";}else{$failed++;echo "FAIL: $name\n";}}
 $features=['type'=>'FeatureCollection','features'=>[
   ['type'=>'Feature','properties'=>['name'=>'Zetra','osm_key'=>'leisure','osm_value'=>'sports_centre','osm_type'=>'W','osm_id'=>123,'extra'=>['sport'=>'basketball','access'=>'yes']],'geometry'=>['type'=>'Point','coordinates'=>[18.4131,43.8563]]],

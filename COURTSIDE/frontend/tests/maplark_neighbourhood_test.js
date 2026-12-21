@@ -1,3 +1,4 @@
+// Simulate delegated form submission and inspect URL parameters without contacting a provider.
 /* Offline integration check for SPA query parameters; no browser/network needed. */
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -23,6 +24,9 @@ const sandbox = {
   URL, URLSearchParams, document, window: {},
   fetch: async url => { lastUrl = url; return { ok: true, json: async () => ({ data: { halls: [], provider: 'Photon', search_area: 'Grbavica' } }) }; },
 };
+sandbox.sessionStorage = { getItem: () => null };
+document.currentScript ||= {src: new URL('js/api.js',document.baseURI).href};
+vm.runInNewContext(fs.readFileSync(__dirname + '/../js/api.js','utf8'),sandbox);
 vm.runInNewContext(fs.readFileSync(__dirname + '/../js/maplark.js', 'utf8'), sandbox);
 assert.equal(typeof handler, 'function');
 (async () => {

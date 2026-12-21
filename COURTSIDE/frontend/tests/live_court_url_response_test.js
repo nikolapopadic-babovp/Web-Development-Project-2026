@@ -4,9 +4,10 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const script = fs.readFileSync(__dirname + '/../js/maplark.js', 'utf8');
 
-async function scenario(response, expectedUrl, messageContains) {
+// Run the production handler with a simulated DOM and transport, including a signed-in tab.
+async function scenario(response, expectedUrl, messageContains, session = null) {
   let handler;
-  let capturedUrl;
+  let capturedUrl, authorization;
   const elements = {
     liveCourtResults: { replaceChildren() {} },
     liveCourtStatus: { textContent: '' },
@@ -26,10 +27,14 @@ async function scenario(response, expectedUrl, messageContains) {
   };
   const sandbox = {
     document, window: {}, URL, URLSearchParams,
-    fetch: async url => { capturedUrl = url.href; return response; }
+    fetch: async (url, options) => { authorization = options.headers.Authorization; capturedUrl = url.href; return response; }
   };
+  sandbox.sessionStorage = { getItem: () => session };
+  document.currentScript ||= {src: new URL('js/api.js',document.baseURI).href};
+  vm.runInNewContext(fs.readFileSync(__dirname + '/../js/api.js','utf8'),sandbox);
   vm.runInNewContext(script, sandbox, { filename: 'maplark.js' });
   await handler({target: form, preventDefault() {} });
+  assert.equal(authorization, session ? "Bearer " + session : undefined, "Discovery must use the current session");
   assert.equal(new URL(capturedUrl).pathname, expectedUrl);
   assert.equal(new URL(capturedUrl).searchParams.get('area'), 'Grbavica');
   assert.equal(elements.liveCourtSubmit.disabled, false);
@@ -38,8 +43,8 @@ async function scenario(response, expectedUrl, messageContains) {
 
 (async () => {
   const expectedUrl = '/Courtside/COURTSIDE/backend/api/external/sports-halls';
-  await scenario({ ok: true, status: 200, headers: {get:()=> 'application/json'}, json: async () => ({data:{halls:[],provider:'Photon',search_area:'Grbavica'}}) }, expectedUrl, 'No mapped');
+  await scenario({ ok: true, status: 200, headers: {get:()=> 'application/json'}, json: async () => ({data:{halls:[],provider:'Photon',search_area:'Grbavica'}}) }, expectedUrl, 'No mapped', 'offline-fixture');
   await scenario({ ok: false, status: 404, headers: {get:()=> 'text/html'}, json: async () => {throw new SyntaxError('Unexpected token <')} }, expectedUrl, 'instead of JSON');
   await scenario({ ok: true, status: 200, headers: {get:()=> 'application/json'}, json: async () => {throw new SyntaxError('bad JSON')} }, expectedUrl, 'invalid JSON');
-  console.log('PASS: API path from script, 200 JSON, HTML error and invalid JSON handling');
+  console.log('PASS: session header, API path from script, 200 JSON, HTML error and invalid JSON handling');
 })().catch(err=> { console.error(err); process.exitCode=1; });

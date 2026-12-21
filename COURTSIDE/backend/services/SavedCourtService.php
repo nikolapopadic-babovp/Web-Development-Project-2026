@@ -4,6 +4,7 @@ class SavedCourtService extends BaseService
     private UserDao $users;
     private CourtDao $courts;
 
+    // Use injected dependencies in tests or construct the default DAOs for SavedCourtService.
     public function __construct(?SavedCourtDao $dao = null, ?UserDao $users = null, ?CourtDao $courts = null)
     {
         parent::__construct($dao ?? new SavedCourtDao());
@@ -11,6 +12,13 @@ class SavedCourtService extends BaseService
         $this->courts = $courts ?? new CourtDao();
     }
 
+    // Scope the list at the data layer using the identity established by authentication.
+    public function forPlayer(int $id, int $limit, int $offset): array
+    {
+        return $this->dao->pageForUser($id, $limit, $offset);
+    }
+
+    // Convert accepted input to writable fields. Updates may omit fields that creation requires.
     protected function validate(array $data, bool $creating): array
     {
         Validation::fields($data, ['user_id', 'court_id'], $creating ? ['user_id', 'court_id'] : []);
@@ -21,6 +29,7 @@ class SavedCourtService extends BaseService
         return $clean;
     }
 
+    // Check business constraints before insertion. The base class provides an optional hook.
     protected function beforeCreate(array $data): void
     {
         $this->checkRefs($data);
@@ -29,6 +38,7 @@ class SavedCourtService extends BaseService
         }
     }
 
+    // Use stored values alongside partial input to validate the effective change.
     protected function beforeUpdate(int $id, array $data, array $existing): void
     {
         $this->checkRefs($data);
@@ -39,6 +49,7 @@ class SavedCourtService extends BaseService
         }
     }
 
+    // Check referenced users and courts before storing a favourite.
     private function checkRefs(array $data): void
     {
         if (isset($data['user_id']) && !$this->users->getById($data['user_id'])) throw new ServiceException('User not found.', 404);

@@ -1,16 +1,19 @@
 <?php
 /** CLI mock tests for sports hall/arena discovery; no API key or database necessary. */
+// Restrict this diagnostic to the command line to avoid web-triggered test runs.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/../services/ServiceException.php';
 require_once __DIR__ . '/../services/Validation.php';
 require_once __DIR__ . '/../services/ExternalApiLog.php';
 require_once __DIR__ . '/../services/MapLarkService.php';
 $pass = 0; $fail = 0;
+// Record each individual assertion so a failure can be traced to the named case.
 function verify(bool $ok, string $msg): void {
     global $pass,$fail;
     if ($ok) { $pass++; echo "PASS $msg\n"; }
     else { $fail++; echo "FAIL $msg\n"; }
 }
+// Check that invalid input or upstream failure raises the expected service exception.
 function expectError(callable $call, int $status, string $msg): void {
     try { $call(); verify(false,$msg); }
     catch (ServiceException $e) { verify($e->status() === $status,$msg); }

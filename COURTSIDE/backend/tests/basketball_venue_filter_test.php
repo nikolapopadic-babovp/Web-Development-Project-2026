@@ -6,11 +6,13 @@ require_once __DIR__ . '/../services/ExternalApiLog.php';
 require_once __DIR__ . '/../services/PhotonService.php';
 require_once __DIR__ . '/../services/SportsDiscoveryService.php';
 $passed = 0; $failed = 0;
+// Record each individual assertion so a failure can be traced to the named case.
 function checkVenue(bool $value, string $message): void {
     global $passed, $failed;
     if ($value) { echo "PASS: {$message}\n"; $passed++; }
     else { echo "FAIL: {$message}\n"; $failed++; }
 }
+// Build an in-memory OSM fixture to test venue filtering without a network call.
 function feature(string $name, string $key, string $value, int $id, ?string $sport = null, float $lon = 18.4131, float $lat = 43.8563): array {
     $props = ['name'=>$name,'osm_key'=>$key,'osm_value'=>$value,'osm_type'=>'N','osm_id'=>$id];
     if ($sport !== null) $props['extra'] = ['sport'=>$sport];
@@ -37,6 +39,7 @@ $places = ['type'=>'FeatureCollection','features'=>[
     feature('Distant basketball court','leisure','pitch',16,'basketball',19.1,44.3),
 ]];
 $requests = [];
+// Capture the outbound query and substitute controlled provider data for a real HTTP call.
 $transport = static function (string $url) use (&$requests, $areaFeatures, $places): array {
     parse_str((string)parse_url($url, PHP_URL_QUERY), $params);
     $requests[] = $params;

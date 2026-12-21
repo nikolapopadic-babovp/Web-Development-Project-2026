@@ -9,12 +9,14 @@ require_once __DIR__ . '/../services/MapLarkService.php';
 
 $passed = 0;
 $failed = 0;
+// Record each individual assertion so a failure can be traced to the named case.
 function check(bool $condition, string $message): void
 {
     global $passed, $failed;
     if ($condition) { echo "PASS {$message}\n"; ++$passed; }
     else { echo "FAIL {$message}\n"; ++$failed; }
 }
+// Verify that the provider error is translated to the expected application status.
 function expectStatus(callable $fn, int $expected, string $message): void
 {
     try { $fn(); check(false, $message . ' (no exception)'); }

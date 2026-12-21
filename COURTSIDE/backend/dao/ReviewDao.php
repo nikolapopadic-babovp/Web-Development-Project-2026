@@ -3,6 +3,7 @@ require_once __DIR__ . '/BaseDao.php';
 
 class ReviewDao extends BaseDao
 {
+    // Declare the table, key and fields that ReviewDao permits the shared CRUD methods to write.
     public function __construct(?PDO $pdo = null)
     {
         parent::__construct(
@@ -14,7 +15,7 @@ class ReviewDao extends BaseDao
         );
     }
 
-    /** Reviews of a court with the reviewer's name, newest first. */
+    // Retrieve records for one court using its foreign key.
     public function getByCourt(int $courtId): array
     {
         return $this->query(
@@ -27,6 +28,7 @@ class ReviewDao extends BaseDao
         );
     }
 
+    // Select one user's related rows and join display data in a single query.
     public function getByUser(int $userId): array
     {
         return $this->query(
@@ -39,6 +41,7 @@ class ReviewDao extends BaseDao
         );
     }
 
+    // Match the two foreign keys of a unique relationship, independent of its surrogate ID.
     public function find(int $userId, int $courtId): ?array
     {
         return $this->queryOne(
@@ -47,7 +50,7 @@ class ReviewDao extends BaseDao
         );
     }
 
-    /** Average rating and number of reviews for a court. */
+    // COUNT gives review volume. AVG is null for an unrated court.
     public function getRatingSummary(int $courtId): array
     {
         $row = $this->queryOne(

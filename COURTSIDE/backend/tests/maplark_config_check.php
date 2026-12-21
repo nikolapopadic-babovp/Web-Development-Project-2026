@@ -1,5 +1,6 @@
 <?php
 /** Local CLI-only diagnostic: reports configuration status without printing the API key. */
+// Restrict this diagnostic to the command line to avoid web-triggered test runs.
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;

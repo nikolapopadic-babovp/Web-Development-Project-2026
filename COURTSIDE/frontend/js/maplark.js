@@ -1,23 +1,19 @@
-/* COURTSIDE Milestone 3: live sports-facility discovery (the API key stays in PHP config).
+/* COURTSIDE Milestone 4: live sports-facility discovery (the API key stays in PHP config).
  * Submit events are delegated because the SPA replaces the courts view on every navigation.
  */
 (function () {
   'use strict';
 
+  // The city selector supplies search origins. All returned venues come from the provider.
   const areas = {
     'sarajevo': [43.8563, 18.4131],
     'east-sarajevo': [43.8222, 18.3694],
     'mostar': [43.3438, 17.8078],
     'banja-luka': [44.7722, 17.1910]
   };
-  // Resolve from this script's physical location, not the page URL. This is safe
-  // when COURTSIDE is installed inside nested folders or the SPA uses hash routes.
-  const scriptLocation = document.currentScript?.src;
-  const apiUrl = scriptLocation
-    ? new URL('../../backend/api/external/sports-halls', scriptLocation)
-    : new URL('../backend/api/external/sports-halls', document.baseURI);
   let isBound = false;
 
+  // Use textContent so a provider's label cannot become HTML markup.
   function addText(parent, tag, className, content) {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -26,6 +22,7 @@
     return element;
   }
 
+  // Render one card per eligible result and display the level of basketball evidence.
   function showHalls(target, halls) {
     target.replaceChildren();
     for (const hall of halls) {
@@ -41,7 +38,8 @@
       addText(card, 'p', 'small muted mb-3', tags.join(' · ') || 'Mapped sports facility');
       const latitude = Number(hall.latitude);
       const longitude = Number(hall.longitude);
-      if (Number.isFinite(latitude) && Math.abs(latitude) <= 90 &&
+      if (hall.latitude != null && hall.longitude != null &&
+          Number.isFinite(latitude) && Math.abs(latitude) <= 90 &&
           Number.isFinite(longitude) && Math.abs(longitude) <= 180) {
         const link = document.createElement('a');
         link.className = 'link-quiet small';
@@ -57,6 +55,7 @@
     }
   }
 
+  // Intercept only the live search form so the SPA does not reload on submit.
   async function handleSubmit(event) {
     const form = event.target;
     if (!form || form.id !== 'liveCourtForm') return;
@@ -78,7 +77,8 @@
       return;
     }
 
-    const url = new URL(apiUrl.href);
+
+    // Encode name and area separately. This preserves accented characters and spaces.
     const params = new URLSearchParams({
       lat: String(coordinates[0]),
       lon: String(coordinates[1]),
@@ -89,35 +89,23 @@
     if (venueName) params.set('name', venueName);
     const neighbourhood = (areaInput?.value || '').trim();
     if (neighbourhood) params.set('area', neighbourhood);
-    url.search = params.toString();
+
     button.disabled = true;
     status.textContent = 'Searching mapped basketball venues…';
     results.replaceChildren();
 
     try {
-      const response = await fetch(url, { headers: { Accept: 'application/json' } });
-      const contentType = response.headers?.get?.('content-type') || '';
-      if (contentType && !contentType.toLowerCase().includes('application/json')) {
-        throw new Error(`Search API returned HTTP ${response.status} with ${contentType} instead of JSON. Request: ${url.pathname}`);
-      }
-      let payload;
-      try {
-        payload = await response.json();
-      } catch (parseError) {
-        throw new Error(`Search API returned invalid JSON (HTTP ${response.status}). Request: ${url.pathname}`);
-      }
-      if (!response.ok) {
-        throw new Error(payload?.message || 'Sports venue discovery is temporarily unavailable.');
-      }
-      if (!payload?.data || !Array.isArray(payload.data.halls)) {
+      // Use the same authorized client as CRUD and keep provider credentials on the PHP server.
+      const data = await window.CourtApi.request('external/sports-halls?' + params);
+      if (!Array.isArray(data?.halls)) {
         throw new Error('Sports venue discovery returned an unexpected response.');
       }
-      // If another SPA view replaced this form, do not update the detached elements.
+      // Ignore a response that arrived after navigation replaced the form.
       if (!form.isConnected) return;
-      showHalls(results, payload.data.halls);
-      const count = payload.data.halls.length;
-      const source = payload.data.provider ? ` Source: ${payload.data.provider}.` : '';
-      const near = payload.data.search_area ? ` near ${payload.data.search_area}` : '';
+      showHalls(results, data.halls);
+      const count = data.halls.length;
+      const source = data.provider ? ` Source: ${data.provider}.` : '';
+      const near = data.search_area ? ` near ${data.search_area}` : '';
       status.textContent = count
         ? `${count} possible basketball ${count === 1 ? 'venue' : 'venues'} found${near}. Venue access and basketball facilities must be verified.${source}`
         : `No mapped basketball courts or suitable sports halls found${near}. Try a wider radius or a different name; OpenStreetMap may not contain every facility.${source}`;
@@ -130,6 +118,7 @@
     }
   }
 
+  // Delegate the listener once on document because view fragments are replaced repeatedly.
   function bind() {
     if (isBound) return;
     // Delegation survives SPA view replacement; safe to call again on every view render.

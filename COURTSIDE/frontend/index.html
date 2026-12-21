@@ -28,13 +28,17 @@
         <div class="d-flex align-items-center gap-2 nav-actions">
           <a class="btn btn-outline-light btn-sm rounded-pill px-3" href="#/login" data-auth-link="login">Log in</a>
           <a class="btn btn-court btn-sm rounded-pill px-3" href="#/register" data-auth-link="register">Join the run <span aria-hidden="true">↗</span></a>
-          <button class="btn btn-sm btn-outline-light rounded-circle profile-shortcut d-none" id="profileShortcut" type="button" aria-label="Open profile">CS</button>
+          <a hidden class="btn btn-outline-light btn-sm" href="#/admin">Admin</a>
+          <a hidden class="btn btn-court btn-sm" href="#/profile" id="account">Profile</a>
+          <button hidden class="btn btn-outline-light btn-sm" id="logout">Log out</button>
         </div>
       </div>
     </div>
   </nav>
 
+  <!-- Only appView is replaced during routing. The navigation and footer persist. -->
   <main id="main-content" class="min-vh-50" tabindex="-1">
+    <div id="notice" role="alert" class="container-xl mt-3" hidden></div>
     <div id="appView" aria-live="polite" aria-busy="true">
       <div class="container py-5 text-center"><div class="spinner-border text-warning" role="status"><span class="visually-hidden">Loading COURTSIDE…</span></div><p class="mt-3 text-secondary">Getting the court ready…</p></div>
     </div>
@@ -43,10 +47,10 @@
   <footer class="site-footer mt-5">
     <div class="container-xl py-5">
       <div class="row g-4">
-        <div class="col-lg-5"><a class="navbar-brand d-inline-flex align-items-center gap-2 mb-3" href="#/home"><img src="assets/courtside-mark.svg" width="36" height="36" alt=""><span class="brand-word">COURT<span>SIDE</span></span></a><p class="footer-copy">Good runs start with a court. Find your spot, bring your people, and get buckets.</p><small class="text-secondary">Milestone 3 · Demo pages + live court discovery</small></div>
+        <div class="col-lg-5"><a class="navbar-brand d-inline-flex align-items-center gap-2 mb-3" href="#/home"><img src="assets/courtside-mark.svg" width="36" height="36" alt=""><span class="brand-word">COURT<span>SIDE</span></span></a><p class="footer-copy">Good runs start with a court. Find your spot, bring your people, and get buckets.</p><small class="text-secondary">Pickup basketball community</small></div>
         <div class="col-6 col-lg-2"><h2 class="footer-heading">Explore</h2><a href="#/courts">Find courts</a><a href="#/runs">Pickup games</a><a href="#/saved">Saved courts</a></div>
-        <div class="col-6 col-lg-2"><h2 class="footer-heading">Your game</h2><a href="#/profile">Profile</a><a href="#/create-run">Create a run</a><a href="#/admin">Admin preview</a></div>
-        <div class="col-lg-3"><h2 class="footer-heading">Built for the love of the game</h2><p class="footer-copy small">The original court and game listings are still demo content. Real OpenStreetMap court discovery is available on Find courts.</p><a class="small" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap attribution</a></div>
+        <div class="col-6 col-lg-2"><h2 class="footer-heading">Your game</h2><a href="#/profile">Profile</a><a href="#/create-run">Create a run</a><a hidden href="#/admin">Administration</a></div>
+        <div class="col-lg-3"><h2 class="footer-heading">Built for the love of the game</h2><p class="footer-copy small">Explore mapped venues with OpenStreetMap. Confirm access before playing.</p><a class="small" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap attribution</a></div>
       </div>
       <div class="footer-bottom d-flex flex-column flex-sm-row justify-content-between gap-2 mt-4 pt-3"><span>© 2026 COURTSIDE · University project</span><span>Find a court. Find your people.</span></div>
     </div>
@@ -55,7 +59,10 @@
 
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="js/maplark.js?v=m3-url-json-fix-20261218"></script>
-  <script src="js/app.js?v=m3-final-20261122"></script>
+  <!-- Load the client before discovery and the form helpers before the SPA controller. -->
+  <script src="js/api.js?v=4.1"></script>
+  <script src="js/maplark.js?v=4.2"></script>
+  <script src="js/forms.js?v=4.1"></script>
+  <script src="js/app.js?v=4.1"></script>
 </body>
 </html>

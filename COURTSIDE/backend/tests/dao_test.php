@@ -5,6 +5,9 @@
  * Needs backend/config/config.php and the imported database/courtside.sql.
  * Everything runs inside ONE transaction that is rolled back at the end, so your data is not changed.
  */
+// Restrict this diagnostic to the command line to avoid web-triggered test runs.
+if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }
+require_once __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../dao/UserDao.php';
 require_once __DIR__ . '/../dao/CourtDao.php';
 require_once __DIR__ . '/../dao/RunDao.php';
@@ -13,17 +16,20 @@ require_once __DIR__ . '/../dao/SavedCourtDao.php';
 require_once __DIR__ . '/../dao/ReviewDao.php';
 
 $passed = 0; $failed = 0;
+// Record each individual assertion so a failure can be traced to the named case.
 function check(string $name, bool $ok, string $detail = ''): void {
     global $passed, $failed;
     if ($ok) { $passed++; echo "  PASS  $name\n"; }
     else     { $failed++; echo "  FAIL  $name  $detail\n"; }
 }
+// A rejected DAO operation must throw. The service tests additionally verify specific status codes.
 function throws(callable $fn): bool {
     try { $fn(); } catch (Throwable $e) { return true; }
     return false;
 }
 
 $pdo = Database::connect();
+// Isolate seed mutations. Rolling back rows can still leave gaps in auto-increment IDs.
 $pdo->beginTransaction();
 
 $users = new UserDao(); $courts = new CourtDao(); $runs = new RunDao();
@@ -41,11 +47,18 @@ check('getById does not expose password_hash', !array_key_exists('password_hash'
 check('getAll does not expose password_hash', !array_key_exists('password_hash', $users->getAll()[0]));
 $login = $users->getByEmailWithHash('admin@courtside.test');
 check('getByEmailWithHash returns the hash', $login !== null && str_starts_with($login['password_hash'], '$2y$'));
-check('stored hash verifies Admin123!', $login !== null && password_verify('Admin123!', $login['password_hash']));
-check('stored hash verifies Player123! (player account)', password_verify('Player123!', $users->getByEmailWithHash('player@courtside.test')['password_hash']));
+// Read only the published test fixture comments. Do not duplicate passwords in this test.
+$fixture = file_get_contents(__DIR__ . '/../../database/courtside.sql');
+foreach (['admin', 'player'] as $role) {
+    $email = $role . '@courtside.test';
+    $found = preg_match('~^--\s+' . preg_quote($email, '~') . '\s+/\s+(\S+)~m', $fixture, $match);
+    check("stored hash verifies the $role fixture", $found === 1 &&
+        password_verify($match[1], $users->getByEmailWithHash($email)['password_hash']));
+}
+unset($fixture, $match);
 check('emailExists true / false', $users->emailExists('lejla@courtside.test') && !$users->emailExists('nobody@x.test'));
 check('getByRole(admin) = 1, getByRole(player) = 4', count($users->getByRole('admin')) === 1 && count($users->getByRole('player')) === 4);
-$newId = $users->insert(['full_name' => 'Test User', 'email' => 'test@courtside.test', 'password_hash' => password_hash('x', PASSWORD_DEFAULT), 'role' => 'player']);
+$newId = $users->insert(['full_name' => 'Test User', 'email' => 'test@courtside.test', 'password_hash' => password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT), 'role' => 'player']);
 check('insert returns a new id', $newId > 5);
 check('insert ignores columns outside the whitelist', $users->insert(['full_name' => 'A', 'email' => 'a@courtside.test', 'password_hash' => 'h', 'is_admin' => 1, 'user_id' => 999]) !== 999);
 check('update changes the row (returns 1)', $users->update($newId, ['full_name' => 'Renamed']) === 1 && $users->getById($newId)['full_name'] === 'Renamed');
@@ -54,7 +67,13 @@ check('update of missing id returns 0', $users->update(9999, ['full_name' => 'X'
 check('update with only invalid columns throws', throws(fn() => $users->update($newId, ['bogus' => 1])));
 check('insert with no valid columns throws', throws(fn() => $users->insert(['bogus' => 1])));
 check('duplicate email is rejected by the database', throws(fn() => $users->insert(['full_name' => 'Dup', 'email' => 'test@courtside.test', 'password_hash' => 'h'])));
-check('invalid role is rejected', throws(fn() => $users->insert(['full_name' => 'Bad', 'email' => 'bad@courtside.test', 'password_hash' => 'h', 'role' => 'superuser'])));
+$invalidRoleRejected = false;
+try {
+    (new UserService($users))->update($newId, ['role' => 'superuser']);
+} catch (ServiceException $e) {
+    $invalidRoleRejected = $e->status() === 400 && str_contains($e->getMessage(), 'role');
+}
+check('invalid role is rejected in UserService', $invalidRoleRejected);
 check('SQL injection text in a value is stored as plain text', ($users->getById($users->insert(['full_name' => "x'; DROP TABLE users;--", 'email' => 'inj@courtside.test', 'password_hash' => 'h']))['full_name'] ?? '') === "x'; DROP TABLE users;--" && $users->getById(1) !== null);
 check('delete returns 1, then row is gone', $users->delete($newId) === 1 && $users->getById($newId) === null);
 check('delete of missing id returns 0', $users->delete(9999) === 0);

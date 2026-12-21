@@ -163,3 +163,30 @@ Photon successfully returned real OpenStreetMap results in the frontend.
 The latest basketball-specific filtering rules passed offline tests; their complete real-world result coverage has not yet been verified.
 
 Authentication, authorization, JWT middleware, request logging middleware, and complete frontend-to-backend CRUD integration are planned for Milestone 4.
+
+## Milestone 4
+
+### Tools and tasks
+
+- **Tool** — ChatGPT (OpenAI GPT-6, Codex).
+- **Main prompt, paraphrased** — Prepare Milestone 4 from the completed Milestone 3 project, respect AGENTS.md, and supply a separate ZIP for manual integration.
+- **Generated work** — Registration and login, JWT verification, role and ownership checks, request and error logging, AJAX views for all six entities, admin forms, API documentation, installation notes and isolated verification.
+- **Decisions** — I approved firebase/php-jwt, testing with temporary data and this log entry. The original project was left intact.
+
+### Where the AI was wrong or produced poor code
+
+1. The first venue search integration wrapped the shared client's result in an artificial success response. Code review found that this duplicated JSON handling and complicated provider errors. The final search calls the shared client directly. Both existing Node regression tests now load that client and passed.
+2. The first generic game editor sent starts_at even when the time had not changed. Comparing the editor with RunService showed that an unrelated edit to a past game marked open would trigger the future-time check. The editor now omits an unchanged instant on update. Actual scheduling changes still go through server validation.
+
+### Review and verification
+
+ChatGPT ran the application in a disposable PHP and MariaDB environment with generated test configuration. The original private configuration was excluded before extraction. All 62 API checks passed. Chromium exercised the player flow and admin CRUD across all six entities. A test initially chose a completed run, which correctly produced HTTP 409. The picker now shows date and status, and the test passed with a future open run. 
+
+### Audit and corrections • Milestone 4
+
+- **Tool** — ChatGPT (OpenAI GPT-6, Codex). I requested a requirements audit, repeated isolated tests using different data and corrected files for the reported problems. I prohibited access to the private configuration.
+- **Capacity defect** — The first implementation counted joined players before a separate insert. A concurrent signup test found 15 overfilled games in 40 trials. The revision locks the parent game before counting and changing memberships or capacity. The matching 40-trial retest had no overfilled games. Ten competing waitlist-promotion trials also passed.
+- **Administrator lockout** — Demoting the only administrator succeeded, then the next admin request returned 403. The revision locks the administrator IDs and rejects removal of the final admin. Ten concurrent role-change and deletion trials each kept an administrator.
+- **Other changes** — Private player memberships, public attendance totals, corrected role validation, search state retention, UTC scheduling checks, typed court responses, revised OpenAPI examples and documentation. The browser kept the search text and 20 live venue cards after saving a favourite. A separate provider request timed out and succeeded on retry.
+- **Verification** — ChatGPT used disposable MariaDB databases, Apache, Chromium and generated test configuration. The repeat included 126 API checks, the existing 72 DAO checks and 17 new service regression checks. These were isolated test results at that momment.
+

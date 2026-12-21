@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "COURTSIDE API",
-    "version": "3.0.0",
-    "description": "Milestone 3: Six CRUD entities, business rules, OpenAPI documentation, and MapLark sports halls/arenas discovery (plus legacy court discovery). JWT authentication and role permissions are Milestone 4 tasks; all M3 CRUD endpoints are currently unprotected. The other SPA screens still display demo data. MapLark is attempted first; if unavailable, the backend uses the Overpass OpenStreetMap API. The response provider field reports the actual source."
+    "version": "4.1.0",
+    "description": "Register as a player, then log in and paste data.token into Authorize. Sessions last one hour. The server checks the current role on each authenticated request. Data times are UTC."
   },
   "servers": [
     {
@@ -12,6 +12,9 @@
     }
   ],
   "tags": [
+    {
+      "name": "Authentication"
+    },
     {
       "name": "Users",
       "description": "Users CRUD operations"
@@ -77,8 +80,20 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Admin only. "
       },
       "post": {
         "tags": [
@@ -118,8 +133,20 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Admin only. "
       }
     },
     "/users/{id}": {
@@ -153,8 +180,20 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Admin only. "
       },
       "delete": {
         "tags": [
@@ -197,15 +236,27 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Admin only.  The last administrator cannot be removed or demoted (409)."
       },
       "put": {
         "tags": [
           "Users"
         ],
         "summary": "Update users record",
-        "description": "Current M3 implementation accepts partial fields for both PUT and PATCH.",
+        "description": "Admin only. The API accepts partial fields for both PUT and PATCH. The last administrator cannot be removed or demoted (409).",
         "operationId": "putUsers",
         "parameters": [
           {
@@ -244,15 +295,26 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "patch": {
         "tags": [
           "Users"
         ],
         "summary": "Partially update users record",
-        "description": "Current M3 implementation accepts partial fields for both PUT and PATCH.",
+        "description": "Admin only. The API accepts partial fields for both PUT and PATCH. The last administrator cannot be removed or demoted (409).",
         "operationId": "patchUsers",
         "parameters": [
           {
@@ -291,8 +353,19 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/courts": {
@@ -369,8 +442,17 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ]
       },
       "post": {
         "tags": [
@@ -410,8 +492,20 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Admin only. "
       }
     },
     "/courts/{id}": {
@@ -445,8 +539,17 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ]
       },
       "delete": {
         "tags": [
@@ -489,15 +592,27 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Admin only. "
       },
       "put": {
         "tags": [
           "Courts"
         ],
         "summary": "Update courts record",
-        "description": "Current M3 implementation accepts partial fields for both PUT and PATCH.",
+        "description": "Admin only. The API accepts partial fields for both PUT and PATCH.",
         "operationId": "putCourts",
         "parameters": [
           {
@@ -536,15 +651,26 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "patch": {
         "tags": [
           "Courts"
         ],
         "summary": "Partially update courts record",
-        "description": "Current M3 implementation accepts partial fields for both PUT and PATCH.",
+        "description": "Admin only. The API accepts partial fields for both PUT and PATCH.",
         "operationId": "patchCourts",
         "parameters": [
           {
@@ -583,8 +709,19 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/runs": {
@@ -618,8 +755,18 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "description": "Includes joined_count and availability without exposing the roster."
       },
       "post": {
         "tags": [
@@ -659,8 +806,20 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Admin or record owner. Players may only use their own user ID. "
       }
     },
     "/runs/{id}": {
@@ -694,8 +853,18 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ],
+        "description": "Includes joined_count and availability without exposing the roster."
       },
       "delete": {
         "tags": [
@@ -738,15 +907,27 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Admin or record owner. Players may only use their own user ID. "
       },
       "put": {
         "tags": [
           "Pickup Runs"
         ],
         "summary": "Update pickup runs record",
-        "description": "Current M3 implementation accepts partial fields for both PUT and PATCH.",
+        "description": "Admin or record owner. Players may only use their own user ID. The API accepts partial fields for both PUT and PATCH.",
         "operationId": "putPickupRuns",
         "parameters": [
           {
@@ -785,15 +966,26 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "patch": {
         "tags": [
           "Pickup Runs"
         ],
         "summary": "Partially update pickup runs record",
-        "description": "Current M3 implementation accepts partial fields for both PUT and PATCH.",
+        "description": "Admin or record owner. Players may only use their own user ID. The API accepts partial fields for both PUT and PATCH.",
         "operationId": "patchPickupRuns",
         "parameters": [
           {
@@ -832,8 +1024,19 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/run-members": {
@@ -867,8 +1070,20 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Administrators can view all memberships. Players can access only their own. Public game data includes an aggregate joined_count."
       },
       "post": {
         "tags": [
@@ -908,8 +1123,20 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Admin or record owner. Players may only use their own user ID. "
       }
     },
     "/run-members/{id}": {
@@ -943,8 +1170,20 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Administrators can view all memberships. Players can access only their own. Public game data includes an aggregate joined_count."
       },
       "delete": {
         "tags": [
@@ -987,15 +1226,27 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Admin or record owner. Players may only use their own user ID. "
       },
       "put": {
         "tags": [
           "Run Members"
         ],
         "summary": "Update run members record",
-        "description": "Current M3 implementation accepts partial fields for both PUT and PATCH.",
+        "description": "Admin or record owner. Players may only use their own user ID. The API accepts partial fields for both PUT and PATCH.",
         "operationId": "putRunMembers",
         "parameters": [
           {
@@ -1034,15 +1285,26 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "patch": {
         "tags": [
           "Run Members"
         ],
         "summary": "Partially update run members record",
-        "description": "Current M3 implementation accepts partial fields for both PUT and PATCH.",
+        "description": "Admin or record owner. Players may only use their own user ID. The API accepts partial fields for both PUT and PATCH.",
         "operationId": "patchRunMembers",
         "parameters": [
           {
@@ -1081,8 +1343,19 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/saved-courts": {
@@ -1116,8 +1389,20 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Admins see all. Players see their own saves. "
       },
       "post": {
         "tags": [
@@ -1157,8 +1442,20 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Admin or record owner. Players may only use their own user ID. "
       }
     },
     "/saved-courts/{id}": {
@@ -1192,8 +1489,20 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Admins see all. Players see their own saves. "
       },
       "delete": {
         "tags": [
@@ -1236,15 +1545,27 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Admin or record owner. Players may only use their own user ID. "
       },
       "put": {
         "tags": [
           "Saved Courts"
         ],
         "summary": "Update saved courts record",
-        "description": "Current M3 implementation accepts partial fields for both PUT and PATCH.",
+        "description": "Admin or record owner. Players may only use their own user ID. The API accepts partial fields for both PUT and PATCH.",
         "operationId": "putSavedCourts",
         "parameters": [
           {
@@ -1283,15 +1604,26 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "patch": {
         "tags": [
           "Saved Courts"
         ],
         "summary": "Partially update saved courts record",
-        "description": "Current M3 implementation accepts partial fields for both PUT and PATCH.",
+        "description": "Admin or record owner. Players may only use their own user ID. The API accepts partial fields for both PUT and PATCH.",
         "operationId": "patchSavedCourts",
         "parameters": [
           {
@@ -1330,8 +1662,19 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/reviews": {
@@ -1365,8 +1708,17 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ]
       },
       "post": {
         "tags": [
@@ -1406,8 +1758,20 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Admin or record owner. Players may only use their own user ID. "
       }
     },
     "/reviews/{id}": {
@@ -1441,8 +1805,17 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ]
       },
       "delete": {
         "tags": [
@@ -1485,15 +1858,27 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Admin or record owner. Players may only use their own user ID. "
       },
       "put": {
         "tags": [
           "Reviews"
         ],
         "summary": "Update reviews record",
-        "description": "Current M3 implementation accepts partial fields for both PUT and PATCH.",
+        "description": "Admin or record owner. Players may only use their own user ID. The API accepts partial fields for both PUT and PATCH.",
         "operationId": "putReviews",
         "parameters": [
           {
@@ -1532,15 +1917,26 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       },
       "patch": {
         "tags": [
           "Reviews"
         ],
         "summary": "Partially update reviews record",
-        "description": "Current M3 implementation accepts partial fields for both PUT and PATCH.",
+        "description": "Admin or record owner. Players may only use their own user ID. The API accepts partial fields for both PUT and PATCH.",
         "operationId": "patchReviews",
         "parameters": [
           {
@@ -1579,8 +1975,19 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     },
     "/external/courts": {
@@ -1660,8 +2067,17 @@
           },
           "500": {
             "$ref": "#/components/responses/Error500"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
           }
-        }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ]
       }
     },
     "/": {
@@ -1855,8 +2271,135 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          },
+          {}
+        ]
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Log in and obtain a JWT",
+        "operationId": "authLogin",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
           }
         }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Create a player account",
+        "operationId": "authRegister",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsersEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Register"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Get current account",
+        "operationId": "authMe",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsersEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
       }
     }
   },
@@ -1903,7 +2446,8 @@
         "properties": {
           "full_name": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 100,
+            "minLength": 2
           },
           "email": {
             "type": "string",
@@ -1912,9 +2456,9 @@
           },
           "password": {
             "type": "string",
-            "minLength": 8,
             "maxLength": 72,
-            "writeOnly": true
+            "writeOnly": true,
+            "description": "8 to 72 UTF-8 bytes. Omit on update to leave unchanged."
           },
           "role": {
             "type": "string",
@@ -1932,7 +2476,8 @@
         "properties": {
           "full_name": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 100,
+            "minLength": 2
           },
           "email": {
             "type": "string",
@@ -1941,9 +2486,9 @@
           },
           "password": {
             "type": "string",
-            "minLength": 8,
             "maxLength": 72,
-            "writeOnly": true
+            "writeOnly": true,
+            "description": "8 to 72 UTF-8 bytes. Omit on update to leave unchanged."
           },
           "role": {
             "type": "string",
@@ -2239,8 +2784,8 @@
           },
           "starts_at": {
             "type": "string",
-            "description": "UTC: YYYY-MM-DD HH:MM:SS or ISO-8601 with timezone",
-            "example": "2026-12-01 18:30:00"
+            "description": "UTC SQL datetime or ISO 8601 with offset. Choose a future date when opening or rescheduling a game.",
+            "example": "2035-12-01 18:30:00"
           },
           "max_players": {
             "type": "integer",
@@ -2268,7 +2813,8 @@
               "full",
               "cancelled",
               "completed"
-            ]
+            ],
+            "description": "Full is calculated from joined_count and max_players. A future full game accepts waitlist requests."
           },
           "run_id": {
             "type": "integer",
@@ -2277,6 +2823,12 @@
           "created_at": {
             "type": "string",
             "description": "UTC MySQL datetime"
+          },
+          "joined_count": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true,
+            "description": "Joined players only, excluding cancellations and waitlists."
           }
         }
       },
@@ -2305,8 +2857,8 @@
           },
           "starts_at": {
             "type": "string",
-            "description": "UTC: YYYY-MM-DD HH:MM:SS or ISO-8601 with timezone",
-            "example": "2026-12-01 18:30:00"
+            "description": "UTC SQL datetime or ISO 8601 with offset. Choose a future date when opening or rescheduling a game.",
+            "example": "2035-12-01 18:30:00"
           },
           "max_players": {
             "type": "integer",
@@ -2331,10 +2883,10 @@
             "type": "string",
             "enum": [
               "open",
-              "full",
               "cancelled",
               "completed"
-            ]
+            ],
+            "description": "Full is derived automatically and cannot be set manually."
           }
         }
       },
@@ -2357,8 +2909,8 @@
           },
           "starts_at": {
             "type": "string",
-            "description": "UTC: YYYY-MM-DD HH:MM:SS or ISO-8601 with timezone",
-            "example": "2026-12-01 18:30:00"
+            "description": "UTC SQL datetime or ISO 8601 with offset. Choose a future date when opening or rescheduling a game.",
+            "example": "2035-12-01 18:30:00"
           },
           "max_players": {
             "type": "integer",
@@ -2383,10 +2935,10 @@
             "type": "string",
             "enum": [
               "open",
-              "full",
               "cancelled",
               "completed"
-            ]
+            ],
+            "description": "Full is derived automatically and cannot be set manually."
           }
         },
         "description": "Partial field updates; both PUT and PATCH currently accept subsets."
@@ -2944,6 +3496,73 @@
             "type": "string"
           }
         }
+      },
+      "Register": {
+        "type": "object",
+        "required": [
+          "full_name",
+          "email",
+          "password"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 150
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 72,
+            "writeOnly": true,
+            "description": "8 to 72 UTF-8 bytes. Omit on update to leave unchanged."
+          }
+        }
+      },
+      "Login": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 150
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 72,
+            "writeOnly": true
+          }
+        }
+      },
+      "SessionEnvelope": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "token": {
+                "type": "string"
+              },
+              "user": {
+                "$ref": "#/components/schemas/UsersRecord"
+              }
+            }
+          }
+        }
       }
     },
     "responses": {
@@ -3016,6 +3635,26 @@
             }
           }
         }
+      },
+      "Error401": {
+        "description": "Missing, invalid or expired session, or incorrect credentials",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            }
+          }
+        }
+      },
+      "Error403": {
+        "description": "Role or record owner does not permit this action",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorEnvelope"
+            }
+          }
+        }
       }
     },
     "parameters": {
@@ -3048,6 +3687,13 @@
           "maximum": 1000000,
           "default": 0
         }
+      }
+    },
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
       }
     }
   }

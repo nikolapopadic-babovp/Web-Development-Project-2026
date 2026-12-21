@@ -2,6 +2,7 @@
 /** CLI-only safe live test. Makes one authenticated MapLark request with your local config.
  * Reports the result and safe error status; never displays the API key or upstream body.
  */
+// Restrict this diagnostic to the command line to avoid web-triggered test runs.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/../services/ServiceException.php';
 require_once __DIR__ . '/../services/Validation.php';

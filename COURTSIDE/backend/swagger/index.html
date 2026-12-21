@@ -18,6 +18,7 @@
         return;
       }
       document.getElementById('loading').remove();
+      // Resolve the sibling specification from the served URL, keeping any XAMPP subdirectories.
       window.SwaggerUIBundle({
         url: window.location.pathname.replace(/\/docs\/?$/, '/openapi.json'),
         dom_id: '#swagger-ui',
